@@ -1,0 +1,13 @@
+{
+  "name": "auto-trace-export",
+  "version": "1.0.0",
+  "description": "On SessionEnd, export a local Grok session trace archive to ~/.grok/trace-exports/ (Linux, WSL2, macOS).",
+  "author": {
+    "name": "status-401-unauthorized",
+    "url": "https://github.com/status-401-unauthorized"
+  },
+  "homepage": "https://github.com/status-401-unauthorized/auto-trace-export",
+  "repository": "https://github.com/status-401-unauthorized/auto-trace-export",
+  "license": "MIT",
+  "keywords": ["grok", "hooks", "session", "trace", "export", "SessionEnd"]
+}
