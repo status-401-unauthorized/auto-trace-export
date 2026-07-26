@@ -20,22 +20,28 @@ Plugin hooks are discovered on install, but on some Grok builds they are only
 merged into the **live** session hook registry after a mid-session hooks/plugins
 reload. Global hooks under `~/.grok/hooks/` always load at session start.
 
+**One-liner** (downloads `install.sh` and `hooks/export-trace-local.sh` from GitHub):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/status-401-unauthorized/auto-trace-export/main/install.sh | bash
+```
+
+From a clone (uses local files; no network for the hook script):
+
 ```bash
 git clone https://github.com/status-401-unauthorized/auto-trace-export.git
 cd auto-trace-export
 ./install.sh
 ```
 
-Or, after cloning, copy is enough:
-
-```bash
-./install.sh
-```
-
 Uninstall:
 
 ```bash
+# if you still have the clone:
 ./uninstall.sh
+
+# or remove by hand:
+rm -f ~/.grok/hooks/export-trace-on-session-end.json ~/.grok/hooks/export-trace-local.sh
 ```
 
 ## Plugin install (from GitHub)
