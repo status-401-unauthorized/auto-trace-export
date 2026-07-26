@@ -1,14 +1,12 @@
 # auto-trace-export
 
-Grok plugin: on **SessionEnd**, automatically export a **local** session trace archive.
-
-After you quit a Grok session, this runs:
+Grok plugin / hook: on **SessionEnd**, export a **local** session trace archive.
 
 ```bash
 grok trace --local <SESSION_ID>
 ```
 
-Archives land in:
+Output:
 
 ```text
 ~/.grok/trace-exports/<session-id>.tar.gz
@@ -16,96 +14,109 @@ Archives land in:
 
 Works on **Linux**, **Linux via WSL2**, and **macOS**.
 
-## Install
+## Recommended install (global hook — most reliable)
 
-Requires [Grok](https://grok.x.ai/) CLI with `grok` on your `PATH` (or `~/.grok/bin/grok`).
-
-```bash
-# From GitHub (after this repo is published)
-grok plugin install status-401-unauthorized/auto-trace-export --trust
-```
-
-Or from a local clone:
+Plugin hooks are discovered on install, but on some Grok builds they are only
+merged into the **live** session hook registry after a mid-session hooks/plugins
+reload. Global hooks under `~/.grok/hooks/` always load at session start.
 
 ```bash
 git clone https://github.com/status-401-unauthorized/auto-trace-export.git
-grok plugin install ./auto-trace-export --trust
-# or absolute path:
-# grok plugin install /path/to/auto-trace-export --trust
+cd auto-trace-export
+./install.sh
 ```
 
-`--trust` is required so the plugin’s hooks can run. Plugins are off until enabled if your install does not enable them automatically:
+Or, after cloning, copy is enough:
 
 ```bash
-grok plugin enable auto-trace-export
+./install.sh
 ```
 
-Reload plugins in the TUI (`r` in the Plugins tab) or start a new session.
+Uninstall:
 
-### Verify
+```bash
+./uninstall.sh
+```
+
+## Plugin install (from GitHub)
+
+```bash
+grok plugin install status-401-unauthorized/auto-trace-export --trust
+grok plugin enable auto-trace-export   # if not already enabled
+```
+
+Local clone:
+
+```bash
+grok plugin install ./auto-trace-export --trust
+```
+
+### If SessionEnd does not fire after a plugin-only install
+
+1. In a running session, open `/hooks` (or `/plugins`) and press **`r`** to reload,
+   **then** `/quit` — the reload merges plugin hooks into the live registry.
+2. Or use `./install.sh` (global hook) instead of / in addition to the plugin.
+3. Builds that include the spawn-time plugin-hook merge do not need the reload.
+
+`--trust` is required for plugin hooks/MCP. Verify:
 
 ```bash
 grok plugin details auto-trace-export
-grok inspect
+grok inspect   # should list the plugin (and hooks after reload / on fixed builds)
 ```
-
-You should see a `SessionEnd` hook from this plugin.
 
 ## What it does
 
-1. Fires on the Grok `SessionEnd` lifecycle event.
-2. Reads the session id from `GROK_SESSION_ID` (or the event JSON on stdin).
-3. Detaches (`nohup` when available) and runs `grok trace --local <id>` so export can finish past Grok’s ~10s session-flush grace on exit.
-4. Appends status lines to a log file (see below).
+1. Fires on Grok `SessionEnd`.
+2. Resolves the session id from `GROK_SESSION_ID` or the event JSON on stdin.
+3. Detaches (`nohup` when available) and runs `grok trace --local <id>` so export
+   can finish past Grok’s ~10s session-flush grace on exit.
+4. Appends status lines to a log file.
 
 ## Logs
 
-| When installed as | Log path |
-|-------------------|----------|
-| Plugin (preferred) | `$GROK_PLUGIN_DATA/auto-trace-export.log` |
-| Fallback | `~/.grok/logs/auto-trace-export.log` |
+| Install path | Log |
+|--------------|-----|
+| Plugin | `$GROK_PLUGIN_DATA/auto-trace-export.log` when set |
+| Global / fallback | `~/.grok/logs/auto-trace-export.log` |
 
 ```bash
-# After a session ends:
-tail -f "${GROK_HOME:-$HOME/.grok}/logs/auto-trace-export.log"
 ls -lt ~/.grok/trace-exports | head
+tail -f ~/.grok/logs/auto-trace-export.log
 ```
 
 ## Privacy
 
-The archive is a **full session dump** (conversation, tool calls, related session files). Only install this if you are comfortable keeping those archives under `~/.grok/trace-exports/`. Prune old archives when you no longer need them.
+The archive is a **full session dump**. Only enable this if you are comfortable
+keeping archives under `~/.grok/trace-exports/`. Prune old files when done.
 
 ## Uninstall
 
 ```bash
+# Global hook install:
+./uninstall.sh
+
+# Plugin install:
 grok plugin uninstall auto-trace-export --confirm
 ```
 
 ## Development
-
-Layout:
 
 ```text
 auto-trace-export/
   plugin.json
   .grok-plugin/plugin.json
   hooks/
-    hooks.json
-    export-trace-local.sh
+    hooks.json                 # plugin registration (SessionEnd)
+    export-trace-local.sh      # portable script
+  install.sh                   # global ~/.grok/hooks install
+  uninstall.sh
   README.md
   LICENSE
 ```
 
-Validate:
-
 ```bash
 grok plugin validate .
-```
-
-Tag a release from the manifest version:
-
-```bash
-grok plugin tag . --push   # when you intend to publish a tag
 ```
 
 ## License
